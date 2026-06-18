@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Click Pack Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <link rel="icon" href="./.images/favicon.png" type="image/png">
+    <meta property="og:title" content="Click Sounds: Pack Generator">
+    <meta property="og:description" content="A tool to make packs for the Click Sounds Index">
+    <meta property="og:image" content="https://raw.githubusercontent.com/clicksounds/clicks/refs/heads/main/.images/fullres-logo.png">
+    <meta property="og:url" content="https://clicksounds.xyz/packgen.html">
+    <meta property="og:type" content="website">
+    <script src="/.navbar/navbarFetch.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e2f;
+            color: #f5f5f5;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            overflow: hidden;
+        }
+
+        h1, h2 {
+            color: #85ccf5;
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 100px;
+            font-size: 2.5em;
+        }
+
+        h2 {
+            margin-bottom: 0px;
+            margin-top: 0px;
+        }
+
+        section {
+            background-color: #2a2a3d;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 600px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        label {
+            display: block;
+            margin: 10px 0 5px;
+        }
+
+        label.required::after {
+            content: " *";
+            color: red;
+        }
+
+        .footnote {
+            color: #999999;
+            margin-top: 0px;
+            display: block;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="file"] {
+            width: calc(100% - 20px);
+            padding: 10px;
+            margin-bottom: 15px;
+            margin-right: 10px;
+            border: none;
+            border-radius: 5px;
+            background-color: #3a3a50;
+            color: #fff;
+        }
+
+        input[type="radio"] {
+            margin-right: 5px;
+            display: inline-block;
+        }
+
+        label[for="typeUseful"],
+        label[for="typeMeme"] {
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        input[type="file"] {
+            border: 2px dashed #85ccf5;
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 10px;
+            background-color: #555;
+            color: #1e1e2f;
+            font-size: 1rem;
+            cursor: not-allowed;
+            transition: background-color 0.3s, transform 0.2s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        button:hover {
+            background-color: #6ea7c7;
+        }
+
+        button:enabled {
+            background-color: #6ee873;
+            cursor: pointer;
+        }
+
+        button:enabled:hover {
+            background-color: #4abf5f;
+            transform: translateY(-2px);
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            background-color: #3a3a50;
+            margin: 5px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        p {
+            font-size: 0.9rem;
+        }
+
+        #generatePack:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 600px) {
+            section {
+                margin: 10px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+	
+        /* DEBUG RAINBOW */
+
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes debug-rotate {
+            to {
+                --angle: 360deg;
+            }
+        }
+
+        .debug-rainbow {
+            position: relative;
+            display: block;
+            width: 100%;
+            padding: 4px;
+            border-radius: 15px;
+            background: conic-gradient(from var(--angle), red, orange, yellow, lime, aqua, blue, magenta, red);
+            animation: debug-rotate 4s linear infinite;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .debug-rainbow input {
+            position: relative;
+            display: block;
+            width: 100%;
+            border-radius: 11px;
+            background-color: #3a3a50;
+            padding: 10px;
+            border: none;
+            color: #fff;
+            font-family: inherit;
+            box-sizing: border-box;
+            margin: 0;
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+	<div id="navbar"></div>
+
+    <h1>Click Pack create</h1>
+
+    <section>
+        <h2>Pack Details</h2>
+        <label for="packName" class="required">Pack Name:</label>
+        <input type="text" id="packName" placeholder="Enter pack name (avoid using a generic name)" required><br>
+
+        <label for="packDescription">Pack Description:</label>
+        <input type="text" id="packDescription" placeholder="Enter pack description (not required, max 150 characters)"><br>
+
+        <div id="versioningContainer"></div>
+        
+        <small class="footnote" style="color: red;">The author's name and account ID is for the original creator of the sound(s). If you do not know it, please type "Unknown"</small>
+
+        <label for="authorName" class="required">Author Name:</label>
+        <input type="text" id="authorName" placeholder="Enter author name" required><br>
+
+        <label for="gdAccountID">Geometry Dash Account ID (optional):</label>
+        <input type="text" id="gdAccountID" placeholder="Enter GD account ID"><br>
+
+        <label class="required">Type:</label>
+        <input type="radio" id="typeUseful" name="packType" value="Useful">
+        <label for="typeUseful" style="display: inline-block;">Useful</label>
+        <input type="radio" id="typeMeme" name="packType" value="Meme">
+        <label for="typeMeme" style="display: inline-block;">Meme</label>
+    </section>
+
+    <section>
+        <h2>Click Sounds (max 25)</h2>
+        <small class="footnote">Files will automatically convert to .ogg when accepted.</small>
+        <input type="file" id="clickFiles" multiple accept=".mp3,.ogg,.wav">
+        <p id="clickCount">Uploaded: 0/25</p>
+        <ul id="clickList"></ul>
+    </section>
+
+    <section>
+        <h2>Release Sounds (max 25)</h2>
+        <small class="footnote">Files will automatically convert to .ogg when accepted.</small>
+        <input type="file" id="releaseFiles" multiple accept=".mp3,.ogg,.wav">
+        <p id="releaseCount">Uploaded: 0/25</p>
+        <ul id="releaseList"></ul>
+    </section>
+
+    <section>
+        <h2>Noise Sound (max 1)</h2>
+            <small class="footnote">Files will automatically convert to .ogg when accepted.</small>
+            <input type="file" id="noiseFile" accept=".mp3,.ogg,.wav" hidden>
+        <h3>Noise is not currently supported by Click Sounds. Enable the 'allow noise' debug option if you know what you are doing.</h3>
+    </section>
+    
+    <h2 style="color:red; text-align:center;">🚨 DO NOT RENAME THE .PACKGEN.ZIP FILE 🚨</h2>
+    
+    <section style="display: flex; justify-content: center; align-items: center; height: 100%;">
+        <button id="generatePack" disabled>Download Pack</button>
+    </section>
+
+    <script>
+        const clickFiles = [];
+        const releaseFiles = [];
+        let noiseFile = null;
+
+        let overlimitConfirmed = false;
+
+        document.getElementById('clickFiles').addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (clickFiles.length + files.length > 25 && !overlimitConfirmed) {
+                if (confirm("Are you sure you want to go over the limit? The pack will not be accepted on the click sounds index.")) {
+                    clickFiles.push(...files);
+                    overlimitConfirmed = true;
+                    updateList('click', clickFiles);
+                }
+            } else {
+                clickFiles.push(...files);
+                updateList('click', clickFiles);
+            }
+        });
+
+        document.getElementById('releaseFiles').addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (releaseFiles.length + files.length > 25 && !overlimitConfirmed) {
+                if (confirm("Are you sure you want to go over the limit? The pack will not be accepted on the click sounds index.")) {
+                    releaseFiles.push(...files);
+                    overlimitConfirmed = true;
+                    updateList('release', releaseFiles);
+                }
+            } else {
+                releaseFiles.push(...files);
+                updateList('release', releaseFiles);
+            }
+        });
+
+        document.getElementById('noiseFile').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            noiseFile = file;
+        });
+
+        function updateList(type, files) {
+            const list = document.getElementById(`${type}List`);
+            const count = document.getElementById(`${type}Count`);
+            list.innerHTML = '';
+            files.forEach((file, index) => {
+                const li = document.createElement('li');
+                li.textContent = `${index + 1}. ${file.name}`;
+                list.appendChild(li);
+            });
+
+            const fileCount = files.length;
+            count.textContent = `Uploaded: ${fileCount}/25`;
+
+            if (fileCount > 25) {
+                count.style.color = 'orange'; 
+            } else {
+                count.style.color = '';
+            }
+
+            checkGenerateButton();
+        }
+
+        
+
+        function checkGenerateButton() {
+            const generateButton = document.getElementById('generatePack');
+            const packName = document.getElementById('packName').value.trim();
+            const authorName = document.getElementById('authorName').value.trim();
+            const typeSelected = document.querySelector('input[name="packType"]:checked');
+
+            if (document.cookie.includes("dont-require-sounds=true")) {
+                generateButton.disabled = !(packName && authorName && typeSelected)
+            } else {
+                generateButton.disabled = !(packName && authorName && typeSelected) || clickFiles.length === 0 && releaseFiles.length === 0;
+            }
+
+        }
+
+        function checkVersioning() {
+            if (document.cookie.includes("allow-versioning=true")) {
+                // version label
+                const versionLabel = document.createElement('label');
+                versionLabel.setAttribute('for', 'packVersion');
+                versionLabel.textContent = 'Pack Version:';
+                // version input
+                const versionInput = document.createElement('input');
+                versionInput.type = 'number';
+                versionInput.id = 'packVersion';
+                versionInput.placeholder = 'Enter pack version (default: 1)';
+                versionInput.value = null;
+                versionInput.step ='1';
+                versionInput.min = '1';
+                // add to versioning container
+                const versioningContainer = document.getElementById('versioningContainer');
+                const versioningInputContainer = document.createElement('div');
+                versioningContainer.appendChild(versionLabel);
+                versioningContainer.appendChild(versioningInputContainer);
+                versioningInputContainer.appendChild(versionInput);
+                versioningInputContainer.classList.add('debug-rainbow');
+                // prevent non-numeric input
+                versionInput.addEventListener('input', () => {
+                    versionInput.value = versionInput.value.replace(/\D/g, '');
+                });
+            }
+        }
+        function checkNoise() {
+            if (document.cookie.includes("allow-noise=true")) {
+                document.getElementById('noiseFile').hidden = false;
+            }
+        }
+
+        window.addEventListener('load', () => {
+            checkGenerateButton();
+            checkVersioning();
+            checkNoise();
+        });
+
+        document.getElementById('generatePack').addEventListener('click', async () => {
+            const packName = document.getElementById('packName').value.trim();
+            const packDescription = document.getElementById('packDescription').value.trim();
+            const authorName = document.getElementById('authorName').value.trim();
+            const gdAccountID = document.getElementById('gdAccountID').value.trim();
+            const packType = document.querySelector('input[name="packType"]:checked').value;
+            const packVersion = parseInt(document.getElementById('packVersion')?.value.trim() ?? '', 10) || 1;
+
+            const zip = new JSZip();
+            const clicksFolder = zip.folder('Clicks');
+            const releasesFolder = zip.folder('Releases');
+
+            clickFiles.forEach((file, index) => {
+                clicksFolder.file(`${index + 1}.${file.name.split('.').pop()}`, file);
+            });
+
+            releaseFiles.forEach((file, index) => {
+                releasesFolder.file(`${index + 1}.${file.name.split('.').pop()}`, file);
+            });
+
+            const id = `${authorName.toLowerCase().replace(/\s+/g, '-')}.${packName.toLowerCase().replace(/\s+/g, '-')}`;
+            const packJson = {
+                "$schema": "https://clicksounds.github.io/clicks/pack.schema.json",
+                "id": id,
+                "version": packVersion,
+                "packgen": true,
+                "type": packType,
+                "name": packName,
+                ...(packDescription && { "description": packDescription }),
+                "authors": [
+                    {
+                        "name": authorName,
+                        ...(gdAccountID && { "gdAccountID": parseInt(gdAccountID, 10) })
+                    }
+                ]
+            };
+
+            fetch('index_list.json')
+                .then(response => response.json())
+                .then(data => {
+                    ids = Object.values(data).flat().map(x => x.id.toLowerCase());
+                    if (ids.includes(id.toLowerCase())) {
+                        alert("A pack with this ID already exists on the Click Sounds Index. If you submit it, it will likely be rejected.");
+                        return;
+                    }
+                })
+
+            if ((authorName.toLowerCase() === "beat" || authorName.toLowerCase() === "beattaco") && !document.cookie.includes("isBeat=true")) {
+                alert("I'm flattered, but please do not make me the author of your pack. Enter the correct author's name.");
+                return;
+            }
+
+            const packThieves = ["mravinity", "dxnix7"];
+            let isAllowed = false;
+            if (packThieves.map(name => name.toLowerCase()).includes(authorName.toLowerCase()) || document.cookie.includes("unsafe=true")) {
+                document.cookie = "unsafe=true; max-age=3153600000; path=/";
+                window.open('https://youtu.be/cBE6hG_j7EA', '_blank');
+                return;
+            } else { isAllowed = true; }
+
+            // debug commands
+            if (authorName == "debug" && packType == "Meme") {
+                if (packName == "allow versioning") {
+                    document.cookie = "allow-versioning=true; max-age=3153600000; path=/";
+                    alert("Debug: Versioning has been enabled. Press OK to reload the page.");
+                    window.location.reload();
+                    return;
+                }
+                if (packName == "i am beat") {
+                    document.cookie = "isBeat=true; max-age=3153600000; path=/";
+                    alert("Debug: You are now recognized as Beat. Press OK to reload the page.");
+                    window.location.reload();
+                    return;
+                }
+                if (packName == "require sounds") {
+                    document.cookie = "dont-require-sounds=false; max-age=3153600000; path=/";
+                    alert("Debug: Sounds are now required. Press OK to reload the page.");
+                    window.location.reload();
+                    return;
+                }
+                if (packName == "dont require sounds") {
+                    document.cookie = "dont-require-sounds=true; max-age=3153600000; path=/";
+                    alert("Debug: Sounds are no longer required. Press OK to reload the page.");
+                    window.location.reload();
+                    return;
+                }
+                if (packName == "allow noise") {
+                    document.cookie = "allow-noise=true; max-age=3153600000; path=/";
+                    alert("Debug: Noise is now allowed. Press OK to reload the page.");
+                    window.location.reload();
+                    return;
+                }
+            }
+
+            if (packDescription.length > 150) alert("Warning: The pack description is beyond the 150 character limit. It may not be accepted if you submit it to the Click Sounds Index.")
+            if (packDescription.length < 15 && packDescription.length > 0) alert("Warning: The pack description is very short. Please write a more detailed pack description or remove the pack description. The pack may not be accepted if you submit it to the Click Sounds Index.")
+
+            const genericWords = ["My", "Random", "Generic"]
+            const genericRegex = new RegExp(`\\b(${genericWords.join("|")})\\b`, "i");
+            if (genericRegex.test(packName)) {
+                alert("Please use a less generic pack name.");
+                return;
+            }
+
+            const knownAuthors = ["Doggie", "Zoink", "Riot", "Trick", "M4rk", "Technical", "Tride", "Npesta", "Aeonair", "Juniper", "Vladuwka12", "Vladuwka", "Andarian"];
+            const foundKnownAuthor = knownAuthors.find(author => packName.toLowerCase().includes(author.toLowerCase()));
+            if (foundKnownAuthor && packName.toLowerCase().includes(authorName.toLowerCase()) === false) {
+                window.open('https://youtu.be/noJXsLZRWsE', '_blank');
+                return;
+            }
+
+            if (packName.toLowerCase() == "osu hit" || packName.toLowerCase() == "osu-hit" || packName.toLowerCase() == "osuhit") {
+                if (!confirm("Osu-Hit is already available on the Click Sounds Index. Consider using the existing pack instead of creating a new one.")) {
+                    return;
+                }
+            }
+
+            zip.file('pack.json', JSON.stringify(packJson, null, 4));
+
+            if (noiseFile) {
+                zip.file(`noise.${noiseFile.name.split('.').pop()}`, noiseFile);
+            }
+
+            if (isAllowed) {
+                const content = await zip.generateAsync({ type: 'blob' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(content);
+                a.download = `${id}.packgen.zip`;
+                a.click();
+            }
+        });
+
+        document.getElementById('packName').addEventListener('input', checkGenerateButton);
+        document.getElementById('authorName').addEventListener('input', checkGenerateButton);
+        document.querySelectorAll('input[name="packType"]').forEach(input => {
+            input.addEventListener('change', checkGenerateButton);
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const packType = document.querySelector('input[name="packType"]:checked');
+            document.getElementById('packName').value = '';
+            document.getElementById('packDescription').value = '';
+            document.getElementById('authorName').value = '';
+            document.getElementById('gdAccountID').value = '';
+            document.getElementById('clickFiles').value = '';
+            document.getElementById('releaseFiles').value = '';
+            document.getElementById('noiseFile').value = '';
+            noiseFile = null;
+            if (packType) packType.checked = false;
+        });
+
+        document.querySelectorAll('input[type="text"]').forEach(input => {
+            if (input.id === 'packDescription') return;
+            input.addEventListener('input', (e) => {
+                const value = e.target.value;
+                if (!/^[a-zA-Z0-9-_ ]*$/.test(value)) {
+                    alert('Only alphanumeric characters, spaces, dashes (-), and underscores (_) are allowed.');
+                    e.target.value = value.replace(/[^a-zA-Z0-9-_ ]/g, '');
+                }
+            });
+        });
+
+        document.documentElement.style.overflowX = 'hidden';
+        document.body.style.overflowX = 'hidden';
+    </script>
+</body>
+</html>
